@@ -1,0 +1,36 @@
+# Local development database with the pgvector extension preinstalled.
+#   docker compose up -d db
+# Full stack (database + API):
+#   GEMINI_API_KEY=your-key JWT_SECRET=$(openssl rand -hex 24) docker compose --profile full up --build
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_PASSWORD: devpass
+      POSTGRES_DB: studymate
+    ports:
+      - "5433:5432"   # 5433 so it does not clash with a local PostgreSQL on 5432
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d studymate"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./backend
+    profiles: ["full"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://postgres:devpass@db:5432/studymate
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:?set GEMINI_API_KEY}
+      CORS_ORIGIN: http://localhost:5173
+    ports:
+      - "3000:3000"
+
+volumes:
+  dbdata:
