@@ -152,7 +152,7 @@ Interactive docs at `/api/docs`. All routes except register/login require `Autho
 ```bash
 cd backend
 npm test            # 34 unit tests: chunker, quiz parser, follow-up detection, Gemini client (mocked HTTP)
-npm run test:e2e    # 23 end-to-end tests on a real PostgreSQL + pgvector database
+npm run test:e2e    # 25 end-to-end tests on a real PostgreSQL + pgvector database
 ```
 
 The e2e suite needs a database it may wipe: `DATABASE_URL=postgres://postgres:devpass@localhost:5433/studymate_test npm run test:e2e` (create the `studymate_test` database first). It uses `AI_PROVIDER=mock`, an **offline test double that is not an AI model** (hashed word vectors, templated text). It exists so the full pipeline (real PDFs, chunking, pgvector search, citations, refusals, grading, authorization, cascading deletes) can be verified without an API key. The Gemini client is tested separately with mocked HTTP. The mock is never used unless you set `AI_PROVIDER=mock`.
@@ -163,11 +163,7 @@ Passwords are bcrypt-hashed; JWT auth on every private route; every query is sco
 
 ## Deployment
 
-- **Database:** Neon or Supabase (pgvector included). Set `DATABASE_SSL=true`.
-- **API:** any Docker host (Render, Railway, Fly.io). `backend/Dockerfile` is included. Set `DATABASE_URL`, `JWT_SECRET`, `GEMINI_API_KEY`, `CORS_ORIGIN` (your frontend URL), `DATABASE_SSL=true`.
-- **Frontend:** Vercel or Netlify. Build command `npm run build`, output `dist`, env `VITE_API_URL=https://<your-api>/api`. Add an SPA fallback so all routes serve `index.html` (Netlify: `/* /index.html 200` in `public/_redirects`; Vercel: a rewrite to `/index.html`).
-
-Free tiers have limits (sleeping services, request quotas); check each provider's current terms.
+Step-by-step guide: **[DEPLOYMENT.md](DEPLOYMENT.md)**. Summary: PostgreSQL + pgvector on **Neon**, the NestJS API on **Render** (Root Directory `backend`, build `npm ci --include=dev && npm run build`, start `npm run start:prod`, health check `/api/health/live`), the React app on **Vercel** (Root Directory `frontend`, `VITE_API_URL=https://<api>/api`), then set `CORS_ORIGIN` on the API to the Vercel URL. A free Render service sleeps after 15 idle minutes and takes about a minute to wake, so warm it up before a demo.
 
 ## Known limitations
 
@@ -184,4 +180,3 @@ Free tiers have limits (sleeping services, request quotas); check each provider'
 
 - **AI tools used:** Claude (Anthropic) assisted with architecture, scaffolding, and test writing.
 - **My contribution:** *describe what you designed, decided, changed, debugged, and learned. For example: choice of NestJS + pgvector, tuning the retrieval threshold on your own PDFs, testing with real course material, UX decisions.*
-# StudyMate-AI
